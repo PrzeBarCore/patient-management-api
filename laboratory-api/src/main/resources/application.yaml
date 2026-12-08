@@ -1,17 +1,25 @@
+server:
+  port: 8080
 spring:
   application:
-    name: Laboratory-management-system
+    name: laboratory-api
   datasource:
     url: jdbc:postgresql://localhost:5432/laboratoryManagement
     username: postgres
     password: postgres
-
   jpa:
     Hibernate:
       ddl-auto: validate
     show-sql: true
-
   flyway:
     enabled: true
-  server:
-    port: 8080
+
+management:
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus

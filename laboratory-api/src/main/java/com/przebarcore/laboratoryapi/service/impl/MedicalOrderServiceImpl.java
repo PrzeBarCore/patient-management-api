@@ -15,12 +15,16 @@ import com.przebarcore.laboratoryapi.global.AggregateType;
 import com.przebarcore.laboratoryapi.global.EventType;
 import com.przebarcore.laboratoryapi.global.OrderStatus;
 import com.przebarcore.laboratoryapi.mapper.MedicalOrderMapper;
+import com.przebarcore.laboratoryapi.observability.LaboratoryMetrics;
+import com.przebarcore.laboratoryapi.observability.events.OrderCreationMetricsEvent;
 import com.przebarcore.laboratoryapi.repository.MedicalOrderRepository;
 import com.przebarcore.laboratoryapi.repository.OutboxEventRepository;
 import com.przebarcore.laboratoryapi.repository.PatientRepository;
 import com.przebarcore.laboratoryapi.service.MedicalOrderService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionalEventListener;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
@@ -33,17 +37,24 @@ public class MedicalOrderServiceImpl implements MedicalOrderService {
     private final PatientRepository patientRepository;
     private final OutboxEventRepository eventRepository;
     private final ObjectMapper objectMapper;
+    private final LaboratoryMetrics metrics;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public MedicalOrderServiceImpl(MedicalOrderRepository orderRepository, PatientRepository patientRepository, OutboxEventRepository eventRepository, ObjectMapper objectMapper){
+    public MedicalOrderServiceImpl(MedicalOrderRepository orderRepository, PatientRepository patientRepository, OutboxEventRepository eventRepository, ObjectMapper objectMapper, ApplicationEventPublisher eventPublisher, LaboratoryMetrics metrics){
         this.orderRepository = orderRepository;
         this.patientRepository = patientRepository;
         this.eventRepository = eventRepository;
         this.objectMapper = objectMapper;
+        this.eventPublisher = eventPublisher;
+        this.metrics = metrics;
     }
 
     @Override
     @Transactional
     public MedicalOrderResponse create(CreateMedicalOrderRequest medicalOrderRequest) {
+        var sample = metrics.start();
+        eventPublisher.publishEvent(new OrderCreationMetricsEvent(sample));
+
         Patient patient = patientRepository.findById(medicalOrderRequest.patientId()).orElseThrow(() -> new PatientNotFoundException(medicalOrderRequest.patientId()));
         var order = new MedicalOrder();
         order.setRegistrationDateTime(LocalDateTime.now());
@@ -64,7 +75,6 @@ public class MedicalOrderServiceImpl implements MedicalOrderService {
         event.setEventType(EventType.MEDICAL_ORDER_CREATED);
         event.setCreatedAt(eventTime);
         eventRepository.save(event);
-
         return MedicalOrderMapper.toResponse(savedOrder);
     }
 

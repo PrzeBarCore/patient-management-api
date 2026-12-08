@@ -8,6 +8,7 @@ import com.przebarcore.laboratoryapi.exception.InvalidOrderStatusTransitionExcep
 import com.przebarcore.laboratoryapi.exception.MedicalOrderNotFoundException;
 import com.przebarcore.laboratoryapi.exception.PatientNotFoundException;
 import com.przebarcore.laboratoryapi.global.OrderStatus;
+import com.przebarcore.laboratoryapi.observability.LaboratoryMetrics;
 import com.przebarcore.laboratoryapi.repository.MedicalOrderRepository;
 import com.przebarcore.laboratoryapi.repository.OutboxEventRepository;
 import com.przebarcore.laboratoryapi.repository.PatientRepository;
@@ -19,6 +20,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -38,6 +40,10 @@ class MedicalOrderServiceImplTest {
     private PatientRepository patientRepository;
     @Mock
     private OutboxEventRepository eventRepository;
+    @Mock
+    private LaboratoryMetrics metrics;
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     private MedicalOrderServiceImpl service;
 
@@ -51,7 +57,9 @@ class MedicalOrderServiceImplTest {
                 orderRepository,
                 patientRepository,
                 eventRepository,
-                objectMapper);
+                objectMapper,
+                eventPublisher,
+                metrics);
     }
     
     @Test
