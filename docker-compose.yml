@@ -4,27 +4,41 @@ services:
     container_name: laboratoryManagement-db
     environment:
       POSTGRES_DB: laboratoryManagement
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres-storage:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
     ports:
       - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -h 127.0.0.1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
   mailhog:
     image: mailhog/mailhog
     ports:
       - "1025:1025"
       - "8025:8025"
+    restart: unless-stopped
   prometheus:
     image: prom/prometheus
     ports:
       - "9090:9090"
     volumes:
       - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    restart: unless-stopped
   grafana:
     image: grafana/grafana
     ports:
       - "3000:3000"
     volumes:
-      - grafana-storage:/var/lib/grafana
+      - grafana-test-storage:/var/lib/grafana
+      - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/grafana/dashboards:/etc/grafana/dashboards:ro
     environment:
       - GF_SMTP_ENABLED=true
       - GF_SMTP_HOST=mailhog:1025
@@ -34,6 +48,99 @@ services:
     depends_on:
       - prometheus
       - mailhog
+    restart: unless-stopped
+  laboratory-api:
+    build:
+      context: .
+      dockerfile: laboratory-api/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/laboratoryManagement
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      SPRING_JPA_SHOW_SQL: "false"
+      SPRING_PROFILES_ACTIVE: aws
+      AWS_SQS_QUEUEURL: ${SQS_QUEUE_URL}
+      AWS_PROFILE: ${AWS_PROFILE}
+      AWS_LOGIN_CACHE_DIRECTORY: /aws-login-cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - "${USERPROFILE}/.aws/config:/root/.aws/config:ro"
+      - "${USERPROFILE}/.aws/login/cache:/aws-login-cache:rw"
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8080/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+  order-monitoring-worker:
+    build:
+      context: .
+      dockerfile: order-monitoring-worker/Dockerfile
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/orderMonitoring
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      SPRING_JPA_SHOW_SQL: "false"
+      SPRING_PROFILES_ACTIVE: aws
+      AWS_SQS_QUEUEURL: ${SQS_QUEUE_URL}
+      AWS_SQS_NOTIFICATIONQUEUEURL: ${N_SQS_QUEUE_URL}
+      AWS_PROFILE: ${AWS_PROFILE}
+      AWS_LOGIN_CACHE_DIRECTORY: /aws-login-cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - "${USERPROFILE}/.aws/config:/root/.aws/config:ro"
+      - "${USERPROFILE}/.aws/login/cache:/aws-login-cache:rw"
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8082/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+  notification-service:
+    build:
+      context: .
+      dockerfile: notification-service/Dockerfile
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/notificationservice
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      SPRING_JPA_SHOW_SQL: "false"
+      SPRING_PROFILES_ACTIVE: aws
+      SPRING_MAIL_PORT: 1025
+      SPRING_MAIL_HOST: mailhog
+      AWS_SQS_NOTIFICATIONQUEUEURL: ${N_SQS_QUEUE_URL}
+      AWS_PROFILE: ${AWS_PROFILE}
+      AWS_LOGIN_CACHE_DIRECTORY: /aws-login-cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailhog:
+        condition: service_started
+    volumes:
+      - "${USERPROFILE}/.aws/config:/root/.aws/config:ro"
+      - "${USERPROFILE}/.aws/login/cache:/aws-login-cache:rw"
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8081/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
 volumes:
-  grafana-storage:
+  grafana-test-storage:
+  postgres-storage:
+    name: laboratory-postgres-storage
+    external: true
 

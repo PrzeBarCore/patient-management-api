@@ -1,0 +1,11 @@
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: notifiction
+    receivers:
+      - uid: eg46ljiouxmv4f
+        type: email
+        settings:
+          addresses: alerts@example.com
+          singleEmail: false
+        disableResolveMessage: false

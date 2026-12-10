@@ -3,12 +3,9 @@ server:
 spring:
   application:
     name: laboratory-api
-  datasource:
-    url: jdbc:postgresql://localhost:5432/laboratoryManagement
-    username: postgres
-    password: postgres
   jpa:
-    Hibernate:
+    open-in-view: false
+    hibernate:
       ddl-auto: validate
     show-sql: true
   flyway:

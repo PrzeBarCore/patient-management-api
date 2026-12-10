@@ -1,0 +1,207 @@
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: Alerts
+    folder: notify
+    interval: 30s
+    rules:
+      - uid: dg46k5mi9fsowd
+        title: High notification delivery failure ratio
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: ag46bhae4c83ka
+            model:
+              editorMode: code
+              expr: "(sum(rate(notification_delivery_attempts_total{result=\"failure\"}[5m]))or vector(0))/sum(rate(notification_delivery_attempts_total[5m]))"
+              instant: true
+              intervalMs: 1000
+              legendFormat: __auto
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            queryType: expression
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0.3
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Error
+        for: 1m
+        isPaused: false
+        notification_settings:
+          receiver: notifiction
+      - uid: dg5eigjcrxts0c
+        title: Order monitoring outbox backlog
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: ag46bhae4c83ka
+            model:
+              editorMode: code
+              expr: order_monitoring_outbox_pending
+              instant: true
+              intervalMs: 1000
+              legendFormat: __auto
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            queryType: expression
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: NoData
+        execErrState: Error
+        for: 2m
+        isPaused: false
+        notification_settings:
+          receiver: notifiction
+      - uid: fg6l15jr6ohdsa
+        title: Laboratory API outbox backlog
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: ag46bhae4c83ka
+            model:
+              editorMode: code
+              expr: laboratory_outbox_pending
+              instant: true
+              intervalMs: 1000
+              legendFormat: __auto
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            queryType: expression
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: NoData
+        execErrState: Error
+        for: 2m
+        isPaused: false
+        notification_settings:
+          receiver: notifiction
+      - uid: dg6l190x2io00f
+        title: Laboratory API high error ratio
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: ag46bhae4c83ka
+            model:
+              editorMode: code
+              expr: "(\r\n    sum(rate(http_server_requests_seconds_count{\r\n        job=\"laboratory-api\",\r\n        uri!~\"/actuator.*\",\r\n        status=~\"5..\"\r\n    }[5m]))\r\n    or vector(0)\r\n)\r\n/\r\nsum(rate(http_server_requests_seconds_count{\r\n    job=\"laboratory-api\",\r\n    uri!~\"/actuator.*\"\r\n}[5m]))"
+              instant: true
+              intervalMs: 1000
+              legendFormat: __auto
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            queryType: expression
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0.1
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Error
+        for: 2m
+        isPaused: false
+        notification_settings:
+          receiver: notifiction
