@@ -51,8 +51,9 @@ class SqsEventSenderTest {
         val referenceType = ReferenceType.MEDICAL_ORDER
         val orderId = 1L
         val notificationType = NotificationType.ESCALATION
-        val now = LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS)
-        val createdAt = now.minusHours(1)
+        val createdAt = LocalDateTime.of(
+            2026, 12, 11, 10, 38, 9, 950_000_000
+        )
 
         val payload = objectMapper.writeValueAsString(
             NotificationRequestedEvent(notificationRequestedEventId,
@@ -91,7 +92,8 @@ class SqsEventSenderTest {
         assertThat(jsonObject.getValue("eventType").asString()).isEqualTo(eventType.name)
         assertThat(jsonObject.getValue("aggregateType").asString()).isEqualTo(aggregateType.name)
         assertThat(jsonObject.getValue("aggregateId").asNumber()).isEqualTo(orderId.toString())
-        assertThat(jsonObject.getValue("createdAt").asString()).isEqualTo(createdAt.toString())
+        assertThat(LocalDateTime.parse(jsonObject.getValue("createdAt").asString()))
+            .isEqualTo(createdAt)
         assertThat(jsonObject.getValue("payload").isObject).isTrue
 
         val payloadFromRequest = jsonObject.getValue("payload").asObject()
@@ -99,7 +101,8 @@ class SqsEventSenderTest {
         assertThat(payloadFromRequest.getValue("referenceType").asString()).isEqualTo(referenceType.name)
         assertThat(payloadFromRequest.getValue("referenceId").asNumber()).isEqualTo(orderId.toString())
         assertThat(payloadFromRequest.getValue("notificationType").asString()).isEqualTo(notificationType.name)
-        assertThat(payloadFromRequest.getValue("createdAt").asString()).isEqualTo(createdAt.toString())
+        assertThat(LocalDateTime.parse(payloadFromRequest.getValue("createdAt").asString()))
+            .isEqualTo(createdAt)
     }
 
     @Test
