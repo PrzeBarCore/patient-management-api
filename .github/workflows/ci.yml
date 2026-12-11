@@ -21,5 +21,14 @@ jobs:
           java-version: '21'
           distribution: temurin
           cache: maven
-      - run: mvn -B clean verify
+      - name: Build and run tests
+        run: mvn -B clean verify
+      - name: Upload test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: surefire-test-reports
+          path: '**/target/surefire-reports/'
+          retention-days: 14
+          if-no-files-found: warn
 
