@@ -21,6 +21,7 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
 import org.springframework.context.annotation.Primary
+import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
@@ -34,10 +35,11 @@ import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 @SpringBootTest(
-    properties = ["notification-delivery.scheduler-enabled=false",
+    properties = [
         "notification-delivery.max-attempts-count=3",
         "notification-delivery.sender-type=logging"]
 )
+@ActiveProfiles("test")
 @Testcontainers
 @Import(NotificationProcessorIntegrationTest.FixedClockConfig::class)
 class NotificationProcessorIntegrationTest {

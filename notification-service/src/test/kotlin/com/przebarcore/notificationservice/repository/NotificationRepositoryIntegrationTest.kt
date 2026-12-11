@@ -10,6 +10,9 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
+import org.springframework.mail.javamail.JavaMailSender
+import org.springframework.test.context.ActiveProfiles
+import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.transaction.annotation.Transactional
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
@@ -20,9 +23,8 @@ import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 @Transactional
-@SpringBootTest(
-    properties = ["notification-delivery.scheduler-enabled=false"]
-)
+@SpringBootTest
+@ActiveProfiles("test")
 @Testcontainers
 class NotificationRepositoryIntegrationTest {
 
@@ -34,6 +36,9 @@ class NotificationRepositoryIntegrationTest {
     }
     @Autowired
     private lateinit var notificationRepository: NotificationRepository
+
+    @MockitoBean
+    private lateinit var javaMailSender: JavaMailSender
 
     private val now = LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS)
 

@@ -4,6 +4,7 @@ import com.przebarcore.ordermonitoringworker.entity.MonitoredOrder
 import com.przebarcore.ordermonitoringworker.entity.OutboxEvent
 import com.przebarcore.ordermonitoringworker.global.enums.MonitoringStatus
 import com.przebarcore.ordermonitoringworker.global.enums.OrderStatus
+import com.przebarcore.ordermonitoringworker.outbox.sender.EventSender
 import com.przebarcore.ordermonitoringworker.repository.MonitoredOrderRepository
 import com.przebarcore.ordermonitoringworker.repository.OutboxEventRepository
 import org.assertj.core.api.Assertions.assertThat
@@ -15,6 +16,7 @@ import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
+import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
@@ -24,9 +26,8 @@ import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 import kotlin.test.Test
 
-@SpringBootTest(
-    properties = ["monitoring.scheduler-enabled=false"]
-)
+@SpringBootTest
+@ActiveProfiles("test")
 @Testcontainers
 class MedicalOrderMonitoringServiceIntegrationTest {
     //region Init
@@ -38,6 +39,9 @@ class MedicalOrderMonitoringServiceIntegrationTest {
 
     @Autowired
     private lateinit var medicalOrderRepository: MonitoredOrderRepository
+
+    @MockitoBean
+    private lateinit var eventSender: EventSender
 
     @MockitoBean
     private lateinit var outboxEventRepository: OutboxEventRepository

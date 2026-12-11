@@ -4,6 +4,7 @@ import com.przebarcore.ordermonitoringworker.dto.incoming.RetrievedEvent
 import com.przebarcore.ordermonitoringworker.global.enums.incoming.AggregateType
 import com.przebarcore.ordermonitoringworker.global.enums.EventStatus
 import com.przebarcore.ordermonitoringworker.global.enums.incoming.EventType
+import com.przebarcore.ordermonitoringworker.outbox.sender.EventSender
 import com.przebarcore.ordermonitoringworker.repository.ProcessedEventRepository
 import com.przebarcore.ordermonitoringworker.routing.EventRouter
 import org.assertj.core.api.Assertions.assertThat
@@ -23,11 +24,13 @@ import org.testcontainers.postgresql.PostgreSQLContainer
 import tools.jackson.databind.node.JsonNodeFactory
 import java.time.LocalDateTime
 import org.junit.jupiter.api.Test
+import org.springframework.test.context.ActiveProfiles
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 
 @SpringBootTest
 @Testcontainers
+@ActiveProfiles("test")
 class EventProcessorIntegrationTest {
     companion object {
         @Container
@@ -44,6 +47,9 @@ class EventProcessorIntegrationTest {
 
     @MockitoBean
     lateinit var eventRouter: EventRouter
+
+    @MockitoBean
+    private lateinit var eventSender: EventSender
 
     @BeforeEach
     fun clearData() {
