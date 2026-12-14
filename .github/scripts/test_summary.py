@@ -63,5 +63,75 @@ if missing:
         "No test reports found for: " + ", ".join(missing)
     ])
 
+metrics = ("INSTRUCTION", "LINE", "BRANCH")
+
+coverage_totals = {
+    metric: [0, 0] for metric in metrics
+}
+
+missing_coverage = []
+
+lines.extend([
+    "",
+    "## Code Coverage",
+    "",
+    "| Module | Instructions | Lines | Branches |",
+    "|---|---:|---:|---:|"
+])
+
+
+def coverage_row(module, counters):
+    values = []
+
+    for metric in metrics:
+        covered, missed = counters[metric]
+        total = covered + missed
+
+        values.append(
+            f"{covered / total:.1%}" if total else "N/A"
+        )
+
+    return "| " + " | ".join([module, *values]) + " |"
+
+
+for module in modules:
+    report = Path(module) / "target/site/jacoco/jacoco.xml"
+
+    if not report.exists():
+        lines.append(f"| {module} | — | — | — |")
+        missing_coverage.append(module)
+        continue
+
+    root = ET.parse(report).getroot()
+
+    counts = {
+        metric: [0, 0] for metric in metrics
+    }
+
+    for counter in root.findall("counter"):
+        metric = counter.get("type")
+
+        if metric in counts:
+            covered = int(counter.get("covered", "0"))
+            missed = int(counter.get("missed", "0"))
+
+            counts[metric] = [covered, missed]
+
+            coverage_totals[metric][0] += covered
+            coverage_totals[metric][1] += missed
+
+    lines.append(coverage_row(module, counts))
+
+total_label = "**Total**" if not missing_coverage else "**Partial total**"
+
+lines.append(coverage_row(total_label, coverage_totals))
+
+if missing_coverage:
+    lines.extend([
+        "",
+        "No coverage reports found for: "
+        + ", ".join(missing_coverage)
+    ])
+
 with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
     summary.write("\n".join(lines) + "\n")
