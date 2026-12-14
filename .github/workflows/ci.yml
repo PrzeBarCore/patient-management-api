@@ -51,3 +51,26 @@ jobs:
           path: '**/target/site/jacoco/'
           retention-days: 14
           if-no-files-found: warn
+  docker-build:
+    name: Docker build (${{ matrix.service }})
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - laboratory-api
+          - order-monitoring-worker
+          - notification-service
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            -f ${{ matrix.service }}/Dockerfile \
+            -t ${{ matrix.service }}:ci \
+            .
