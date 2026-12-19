@@ -1,0 +1,12 @@
+services:
+  laboratory-api:
+    build: !reset null
+    image: ghcr.io/przebarcore/laboratory-api:${IMAGE_TAG:-latest}
+
+  order-monitoring-worker:
+    build: !reset null
+    image: ghcr.io/przebarcore/order-monitoring-worker:${IMAGE_TAG:-latest}
+
+  notification-service:
+    build: !reset null
+    image: ghcr.io/przebarcore/notification-service:${IMAGE_TAG:-latest}
